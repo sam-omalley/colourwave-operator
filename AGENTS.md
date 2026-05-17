@@ -1,5 +1,23 @@
 # colourwave-operator - AI Agent Guide
 
+## About This Project
+
+Kubernetes operator learning project managing the `ColourWave` CRD.
+
+| Component | Location | Notes |
+|---|---|---|
+| Demo app | `app/` | Standalone Go module, own Containerfile |
+| Control panel UI | `ui/` | Shares root module, build from repo root |
+| CRD types | `api/v1alpha1/` | Do not edit `zz_generated.*` |
+| Controller | `internal/controller/` | Reconciles Deployment, Service, Ingress |
+| Helm chart | `dist/chart/` | Generated — package and push to Harbor |
+
+**Images** push to `harbor.lizardnode.com/colourwave/` (project is public).
+**App images** must be built with `--platform linux/amd64` (dev machine is arm64).
+**UI Containerfile** must be built from repo root (shares root `go.mod`).
+
+---
+
 ## Project Structure
 
 **Single-group layout (default):**
