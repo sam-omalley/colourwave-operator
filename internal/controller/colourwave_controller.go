@@ -24,7 +24,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+
 	colourwavev1alpha1 "github.com/sam-omalley/colourwave-operator/api/v1alpha1"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // ColourWaveReconciler reconciles a ColourWave object
@@ -47,9 +53,32 @@ type ColourWaveReconciler struct {
 // For more details, check Reconcile and its Result here:
 // - https://pkg.go.dev/sigs.k8s.io/controller-runtime@v0.23.3/pkg/reconcile
 func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	_ = logf.FromContext(ctx)
+	log := logf.FromContext(ctx)
 
-	// TODO(user): your logic here
+	log.Info("reconciling", "name", req.Name)
+
+	var colourWave colourwavev1alpha1.ColourWave
+	if err := r.Get(ctx, req.NamespacedName, &colourWave); err != nil {
+		return ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+
+	var replicas int32
+	if colourWave.Spec.State == colourwavev1alpha1.StateStopped {
+		replicas = 0
+	} else {
+		replicas = colourWave.Spec.Replicas
+	}
+
+	deployment := buildDeployment(colourWave, replicas)
+	ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
+
+	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, deployment, func() error {
+		deployment.Spec = buildDeployment(colourWave, replicas).Spec
+		return nil
+	})
+	if err != nil {
+		return ctrl.Result{}, err
+	}
 
 	return ctrl.Result{}, nil
 }
@@ -60,4 +89,40 @@ func (r *ColourWaveReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&colourwavev1alpha1.ColourWave{}).
 		Named("colourwave").
 		Complete(r)
+}
+
+func buildDeployment(cw colourwavev1alpha1.ColourWave, replicas int32) *appsv1.Deployment {
+	return &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      cw.Name,
+			Namespace: cw.Namespace,
+		},
+		Spec: appsv1.DeploymentSpec{
+			Replicas: &replicas,
+			Selector: &metav1.LabelSelector{
+				MatchLabels: map[string]string{
+					"app": cw.Name,
+				},
+			},
+			Template: corev1.PodTemplateSpec{
+				ObjectMeta: metav1.ObjectMeta{
+					Labels: map[string]string{
+						"app": cw.Name,
+					},
+				},
+				Spec: corev1.PodSpec{
+					Containers: []corev1.Container{
+						{
+							Name:  "colourwave",
+							Image: "",
+							Env: []corev1.EnvVar{
+								{Name: "VERSION", Value: "1.0"},
+								{Name: "COLOUR", Value: "#ffffff"},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
 }
