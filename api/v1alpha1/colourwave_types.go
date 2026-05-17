@@ -23,6 +23,14 @@ import (
 // EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
 // NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
 
+// +kubebuilder:validation:Enum=running;stopped
+type ColourWaveState string
+
+const (
+	StateRunning ColourWaveState = "running"
+	StateStopped ColourWaveState = "stopped"
+)
+
 // ColourWaveSpec defines the desired state of ColourWave
 type ColourWaveSpec struct {
 	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
@@ -30,9 +38,17 @@ type ColourWaveSpec struct {
 	// The following markers will use OpenAPI v3 schema to validate the value
 	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
 
-	// foo is an example field of ColourWave. Edit colourwave_types.go to remove/update
-	// +optional
-	Foo *string `json:"foo,omitempty"`
+	// replicas defines the number of replicas in the ReplicaSet
+	// +required:validation:Minimum=0
+	Replicas int32 `json:"replicas"`
+
+	// version defines what tag we use when pulling the image
+	// +required
+	Version string `json:"version"`
+
+	// state defines the running state of ColourWave
+	// +required
+	State ColourWaveState `json:"state"`
 }
 
 // ColourWaveStatus defines the observed state of ColourWave.
