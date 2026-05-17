@@ -51,7 +51,12 @@ var _ = Describe("ColourWave Controller", func() {
 						Name:      resourceName,
 						Namespace: "default",
 					},
-					// TODO(user): Specify other spec details if needed.
+					Spec: colourwavev1alpha1.ColourWaveSpec{
+						Replicas: 1,
+						Version:  "0.0.1",
+						State:    colourwavev1alpha1.StateRunning,
+						Colour:   "#ffffff",
+					},
 				}
 				Expect(k8sClient.Create(ctx, resource)).To(Succeed())
 			}

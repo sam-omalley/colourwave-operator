@@ -1,3 +1,3 @@
 module colourwave.lizardnode.com/app
 
-go 1.25.9
+go 1.25.7
