@@ -70,11 +70,10 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	}
 
 	deployment := buildDeployment(colourWave, replicas)
-	ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
 
 	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, deployment, func() error {
 		deployment.Spec = buildDeployment(colourWave, replicas).Spec
-		return nil
+		return ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
 	})
 	if err != nil {
 		return ctrl.Result{}, err
@@ -114,10 +113,10 @@ func buildDeployment(cw colourwavev1alpha1.ColourWave, replicas int32) *appsv1.D
 					Containers: []corev1.Container{
 						{
 							Name:  "colourwave",
-							Image: "",
+							Image: "harbor.lizardnode.com/colourwave/app:" + cw.Spec.Version,
 							Env: []corev1.EnvVar{
-								{Name: "VERSION", Value: "1.0"},
-								{Name: "COLOUR", Value: "#ffffff"},
+								{Name: "VERSION", Value: cw.Spec.Version},
+								{Name: "COLOUR", Value: cw.Spec.Colour},
 							},
 						},
 					},
