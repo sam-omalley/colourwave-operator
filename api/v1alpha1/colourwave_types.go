@@ -82,6 +82,7 @@ type ColourWaveStatus struct {
 
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:metadata:annotations="cattle.io/group-display-name=ColourWave"
 
 // ColourWave is the Schema for the colourwaves API
 type ColourWave struct {
