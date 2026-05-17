@@ -40,13 +40,13 @@ spec:
             description: spec defines the desired state of ColourWave
             properties:
               colour:
-                description: |-
-                  colour defines the background colour of the app
-                  default:value="#cccccc"
+                default: '#cccccc'
+                description: colour defines the background colour of the app
                 type: string
               replicas:
                 description: replicas defines the number of replicas in the ReplicaSet
                 format: int32
+                minimum: 0
                 type: integer
               state:
                 description: state defines the running state of ColourWave

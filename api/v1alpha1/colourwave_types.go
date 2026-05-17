@@ -39,7 +39,8 @@ type ColourWaveSpec struct {
 	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
 
 	// replicas defines the number of replicas in the ReplicaSet
-	// +required:validation:Minimum=0
+	// +required
+	// +kubebuilder:validation:Minimum=0
 	Replicas int32 `json:"replicas"`
 
 	// version defines what tag we use when pulling the image
@@ -52,7 +53,7 @@ type ColourWaveSpec struct {
 
 	// colour defines the background colour of the app
 	// +optional
-	// default:value="#cccccc"
+	// +kubebuilder:default:value="#cccccc"
 	Colour string `json:"colour"`
 }
 
