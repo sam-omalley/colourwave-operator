@@ -7,7 +7,7 @@
             "minikube": "none"
         }
     },
-    "postCreateCommand": "curl -L -o kubebuilder \"https://go.kubebuilder.io/dl/latest/$(go env GOOS)/$(go env GOARCH)\" && chmod +x kubebuilder && mv kubebuilder /usr/local/bin/",
+    "postCreateCommand": "curl -L -o kubebuilder \"https://go.kubebuilder.io/dl/latest/$(go env GOOS)/$(go env GOARCH)\" && chmod +x kubebuilder && sudo mv kubebuilder /usr/local/bin/",
     "mounts": [
         {
             "source": "/run/user/501/podman/podman.sock",
@@ -17,6 +17,11 @@
         {
             "source": "${localEnv:HOME}/.kube",
             "target": "/home/vscode/.kube",
+            "type": "bind"
+        },
+        {
+            "source": "${localEnv:HOME}/.ssh",
+            "target": "/home/vscode/.ssh",
             "type": "bind"
         }
     ],
