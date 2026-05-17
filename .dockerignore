@@ -11,6 +11,7 @@
 !cmd/
 !api/
 !internal/
+!ui/
 
 # Re-include Go module files
 !go.mod
