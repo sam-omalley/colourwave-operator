@@ -31,6 +31,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -70,10 +71,8 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		replicas = colourWave.Spec.Replicas
 	}
 
-	deployment := buildDeployment(colourWave, replicas)
-	service := buildService(colourWave)
-
 	{
+		deployment := buildDeployment(colourWave, replicas)
 		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, deployment, func() error {
 			deployment.Spec = buildDeployment(colourWave, replicas).Spec
 			return ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
@@ -84,9 +83,24 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	}
 
 	{
+		service := buildService(colourWave)
 		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, service, func() error {
 			service.Spec = buildService(colourWave).Spec
 			return ctrl.SetControllerReference(&colourWave, service, r.Scheme)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	{
+		// TODO, move into ColourWave CRD
+		hostname := "colourwave.lizardnode.com"
+
+		ingress := buildIngress(colourWave, hostname)
+		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, ingress, func() error {
+			ingress.Spec = buildIngress(colourWave, hostname).Spec
+			return ctrl.SetControllerReference(&colourWave, ingress, r.Scheme)
 		})
 		if err != nil {
 			return ctrl.Result{}, err
@@ -152,6 +166,46 @@ func buildService(cw colourwavev1alpha1.ColourWave) *corev1.Service {
 			},
 			Selector: map[string]string{
 				"app": cw.Name,
+			},
+		},
+	}
+}
+
+func buildIngress(cw colourwavev1alpha1.ColourWave, hostname string) *networkingv1.Ingress {
+	pathType := networkingv1.PathTypePrefix
+	return &networkingv1.Ingress{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      cw.Name,
+			Namespace: cw.Namespace,
+			Annotations: map[string]string{
+				"traefik.ingress.kubernetes.io/router.tls":              "true",
+				"traefik.ingress.kubernetes.io/router.tls.certresolver": "myresolver",
+				"traefik.ingress.kubernetes.io/router.middlewares":      "kube-system-cors-policy@kubernetescrd",
+			},
+		},
+		Spec: networkingv1.IngressSpec{
+			Rules: []networkingv1.IngressRule{
+				{
+					Host: hostname,
+					IngressRuleValue: networkingv1.IngressRuleValue{
+						HTTP: &networkingv1.HTTPIngressRuleValue{
+							Paths: []networkingv1.HTTPIngressPath{
+								{
+									Path:     "/",
+									PathType: &pathType,
+									Backend: networkingv1.IngressBackend{
+										Service: &networkingv1.IngressServiceBackend{
+											Name: cw.Name,
+											Port: networkingv1.ServiceBackendPort{
+												Number: 8080,
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 		},
 	}
