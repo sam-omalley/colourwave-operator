@@ -6,6 +6,12 @@
 !**/*.go
 **/*_test.go
 
+# Podman and Docker seem to handle  !**/*.go differently.
+# So we have to explicitly allow these directories
+!cmd/
+!api/
+!internal/
+
 # Re-include Go module files
 !go.mod
 !go.sum
