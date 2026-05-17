@@ -49,6 +49,11 @@ type ColourWaveSpec struct {
 	// state defines the running state of ColourWave
 	// +required
 	State ColourWaveState `json:"state"`
+
+	// colour defines the background colour of the app
+	// +optional
+	// default:value="#cccccc"
+	Colour string `json:"colour"`
 }
 
 // ColourWaveStatus defines the observed state of ColourWave.
