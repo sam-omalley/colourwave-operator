@@ -6,6 +6,7 @@ metadata:
     {{- if .Values.crd.keep }}
     "helm.sh/resource-policy": keep
     {{- end }}
+    cattle.io/group-display-name: ColourWave
     controller-gen.kubebuilder.io/version: v0.20.1
   name: colourwaves.colourwave.lizardnode.com
 spec:

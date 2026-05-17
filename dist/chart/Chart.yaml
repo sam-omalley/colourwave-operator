@@ -3,8 +3,8 @@ name: colourwave-operator
 description: A Helm chart to distribute colourwave-operator
 type: application
 
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.2
+appVersion: "0.1.1"
 
 keywords:
   - kubernetes
@@ -12,3 +12,4 @@ keywords:
 
 annotations:
   kubebuilder.io/generated-by: kubebuilder
+  cattle.io/group-display-name: ColourWave
