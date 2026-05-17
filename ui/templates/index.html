@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ColourWave Control Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f4f5f7; color: #172b4d; }
+    header { background: #0052cc; color: white; padding: 1rem 2rem; }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    main { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-top: 1.5rem; }
+    th { background: #f4f5f7; text-align: left; padding: 0.75rem 1rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #5e6c84; border-bottom: 2px solid #dfe1e6; }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid #dfe1e6; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); vertical-align: middle; margin-right: 0.4rem; }
+    select, input[type=number] { border: 1px solid #dfe1e6; border-radius: 4px; padding: 0.35rem 0.5rem; font-size: 0.9rem; background: white; }
+    button { padding: 0.4rem 0.9rem; border: none; border-radius: 4px; font-size: 0.85rem; cursor: pointer; font-weight: 500; }
+    .btn-apply { background: #0052cc; color: white; }
+    .btn-apply:hover { background: #0065ff; }
+    .btn-stop { background: #de350b; color: white; }
+    .btn-stop:hover { background: #ff5630; }
+    .btn-start { background: #00875a; color: white; }
+    .btn-start:hover { background: #00a86b; }
+    .state-running { color: #00875a; font-weight: 600; }
+    .state-stopped { color: #de350b; font-weight: 600; }
+    .ns { font-size: 0.8rem; color: #5e6c84; }
+    .loading { text-align: center; padding: 3rem; color: #5e6c84; }
+    .error { background: #ffebe6; border: 1px solid #ff8f73; border-radius: 4px; padding: 1rem; margin-top: 1rem; color: #de350b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ColourWave Control Panel</h1>
+  </header>
+  <main>
+    <div id="error" class="error" style="display:none"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Instance</th>
+          <th>State</th>
+          <th>Version</th>
+          <th>Replicas</th>
+          <th>Colour</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="6" class="loading">Loading...</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    let tags = [];
+
+    async function load() {
+      try {
+        const [cwRes, tagRes] = await Promise.all([
+          fetch('/api/colourwaves'),
+          fetch('/api/tags'),
+        ]);
+        const instances = await cwRes.json();
+        tags = await tagRes.json();
+        render(instances);
+      } catch (e) {
+        showError('Failed to load data: ' + e.message);
+      }
+    }
+
+    function render(instances) {
+      const tbody = document.getElementById('tbody');
+      if (!instances.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="loading">No ColourWave instances found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = instances.map(cw => `
+        <tr data-name="${cw.name}" data-namespace="${cw.namespace}" data-colour="${cw.colour}">
+          <td>
+            <strong>${cw.name}</strong><br>
+            <span class="ns">${cw.namespace}</span>
+          </td>
+          <td class="state-${cw.state}">${cw.state}</td>
+          <td>
+            <select class="field-version">
+              ${tags.map(t => `<option value="${t}" ${t === cw.version ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <input type="number" class="field-replicas" value="${cw.replicas}" min="0" max="20" style="width:5rem">
+          </td>
+          <td>
+            <span class="swatch" style="background:${cw.colour}"></span>${cw.colour}
+          </td>
+          <td>
+            <button class="btn-apply" onclick="apply(this)">Apply</button>
+            ${cw.state === 'running'
+              ? `<button class="btn-stop" onclick="setState(this,'stopped')" style="margin-left:0.4rem">Stop</button>`
+              : `<button class="btn-start" onclick="setState(this,'running')" style="margin-left:0.4rem">Start</button>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function rowData(btn) {
+      const row = btn.closest('tr');
+      return {
+        name:      row.dataset.name,
+        namespace: row.dataset.namespace,
+        version:   row.querySelector('.field-version').value,
+        replicas:  parseInt(row.querySelector('.field-replicas').value, 10),
+        colour:    row.dataset.colour,
+      };
+    }
+
+    async function apply(btn) {
+      const data = rowData(btn);
+      const row = btn.closest('tr');
+      const currentState = row.querySelector('td:nth-child(2)').textContent.trim();
+      await patch({ ...data, state: currentState });
+    }
+
+    async function setState(btn, state) {
+      const data = rowData(btn);
+      await patch({ ...data, state });
+    }
+
+    async function patch(payload) {
+      hideError();
+      try {
+        const res = await fetch('/api/colourwaves/patch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        // Reload after a short delay to let the operator reconcile
+        setTimeout(load, 800);
+      } catch (e) {
+        showError('Failed to apply change: ' + e.message);
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function hideError() {
+      document.getElementById('error').style.display = 'none';
+    }
+
+    load();
+    // Refresh every 10 seconds so the state stays current
+    setInterval(load, 10000);
+  </script>
+</body>
+</html>
