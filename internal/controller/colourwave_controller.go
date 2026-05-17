@@ -95,7 +95,7 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 
 	{
 		// TODO, move into ColourWave CRD
-		hostname := "colourwave.lizardnode.com"
+		hostname := colourWave.Name + ".lizardnode.com"
 
 		ingress := buildIngress(colourWave, hostname)
 		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, ingress, func() error {
