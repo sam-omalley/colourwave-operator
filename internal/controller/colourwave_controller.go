@@ -20,6 +20,7 @@ import (
 	"context"
 
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -70,13 +71,26 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	}
 
 	deployment := buildDeployment(colourWave, replicas)
+	service := buildService(colourWave)
 
-	_, err := controllerutil.CreateOrUpdate(ctx, r.Client, deployment, func() error {
-		deployment.Spec = buildDeployment(colourWave, replicas).Spec
-		return ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
-	})
-	if err != nil {
-		return ctrl.Result{}, err
+	{
+		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, deployment, func() error {
+			deployment.Spec = buildDeployment(colourWave, replicas).Spec
+			return ctrl.SetControllerReference(&colourWave, deployment, r.Scheme)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+
+	{
+		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, service, func() error {
+			service.Spec = buildService(colourWave).Spec
+			return ctrl.SetControllerReference(&colourWave, service, r.Scheme)
+		})
+		if err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 
 	return ctrl.Result{}, nil
@@ -121,6 +135,23 @@ func buildDeployment(cw colourwavev1alpha1.ColourWave, replicas int32) *appsv1.D
 						},
 					},
 				},
+			},
+		},
+	}
+}
+
+func buildService(cw colourwavev1alpha1.ColourWave) *corev1.Service {
+	return &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      cw.Name,
+			Namespace: cw.Namespace,
+		},
+		Spec: corev1.ServiceSpec{
+			Ports: []corev1.ServicePort{
+				{Port: 8080, TargetPort: intstr.FromInt32(8080), Protocol: corev1.ProtocolTCP},
+			},
+			Selector: map[string]string{
+				"app": cw.Name,
 			},
 		},
 	}
