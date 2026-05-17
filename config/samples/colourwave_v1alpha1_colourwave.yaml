@@ -7,6 +7,6 @@ metadata:
   name: colourwave-sample
 spec:
   state: "running"
-  version: "v0.1.0"
+  version: "v0.1.1"
   colour: "#ff0000"
   replicas: 3
