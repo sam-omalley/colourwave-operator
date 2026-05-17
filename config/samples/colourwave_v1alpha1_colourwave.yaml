@@ -6,4 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: colourwave-sample
 spec:
-  # TODO(user): Add fields here
+  state: "running"
+  version: "v0.1.0"
+  colour: "#ff0000"
+  replicas: 3
