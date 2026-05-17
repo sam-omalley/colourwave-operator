@@ -1,0 +1,26 @@
+{
+    "name": "colourwave-operator",
+    "image": "mcr.microsoft.com/devcontainers/go:1.25",
+    "features": {
+        "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+            "helm": "none",
+            "minikube": "none"
+        }
+    },
+    "postCreateCommand": "curl -L -o kubebuilder \"https://go.kubebuilder.io/dl/latest/$(go env GOOS)/$(go env GOARCH)\" && chmod +x kubebuilder && mv kubebuilder /usr/local/bin/",
+    "mounts": [
+        {
+            "source": "/run/user/501/podman/podman.sock",
+            "target": "/var/run/docker.sock",
+            "type": "bind"
+        },
+        {
+            "source": "${localEnv:HOME}/.kube",
+            "target": "/home/vscode/.kube",
+            "type": "bind"
+        }
+    ],
+    "containerEnv": {
+        "DOCKER_HOST": "unix:///var/run/docker.sock"
+    }
+}
