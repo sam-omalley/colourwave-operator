@@ -1,0 +1,9 @@
+apiVersion: colourwave.lizardnode.com/v1alpha1
+kind: ColourWave
+metadata:
+  labels:
+    app.kubernetes.io/name: colourwave-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: colourwave-sample
+spec:
+  # TODO(user): Add fields here

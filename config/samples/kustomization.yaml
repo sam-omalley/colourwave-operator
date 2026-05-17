@@ -1,0 +1,4 @@
+## Append samples of your project ##
+resources:
+- colourwave_v1alpha1_colourwave.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples
