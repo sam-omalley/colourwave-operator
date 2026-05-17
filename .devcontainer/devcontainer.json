@@ -3,7 +3,7 @@
     "image": "mcr.microsoft.com/devcontainers/go:1.25",
     "features": {
         "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
-            "helm": "none",
+            "helm": "1",
             "minikube": "none"
         }
     },
