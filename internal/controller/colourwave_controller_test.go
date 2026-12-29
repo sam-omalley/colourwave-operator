@@ -83,8 +83,14 @@ var _ = Describe("ColourWave Controller", func() {
 				NamespacedName: typeNamespacedName,
 			})
 			Expect(err).NotTo(HaveOccurred())
-			// TODO(user): Add more specific assertions depending on your controller's reconciliation logic.
-			// Example: If you expect a certain status condition after reconciliation, verify it here.
+
+			By("checking the Ingress the operator built")
+			ingress := &networkingv1.Ingress{}
+			Expect(k8sClient.Get(ctx, typeNamespacedName, ingress)).To(Succeed())
+			Expect(ingress.Annotations).To(HaveKeyWithValue("traefik.ingress.kubernetes.io/router.tls", "true"))
+			for _, k := range retiredIngressAnnotations {
+				Expect(ingress.Annotations).NotTo(HaveKey(k))
+			}
 		})
 
 		It("should remove retired annotations from an existing Ingress", func() {
@@ -95,10 +101,11 @@ var _ = Describe("ColourWave Controller", func() {
 			_, err := controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: typeNamespacedName})
 			Expect(err).NotTo(HaveOccurred())
 
-			By("adding the retired annotation and one the operator does not own")
+			By("adding the retired annotations and one the operator does not own")
 			ingress := &networkingv1.Ingress{}
 			Expect(k8sClient.Get(ctx, typeNamespacedName, ingress)).To(Succeed())
 			ingress.Annotations["traefik.ingress.kubernetes.io/router.tls.certresolver"] = "myresolver"
+			ingress.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] = "kube-system-cors-policy@kubernetescrd"
 			ingress.Annotations["example.com/unrelated"] = "kept"
 			Expect(k8sClient.Update(ctx, ingress)).To(Succeed())
 
@@ -108,6 +115,7 @@ var _ = Describe("ColourWave Controller", func() {
 
 			Expect(k8sClient.Get(ctx, typeNamespacedName, ingress)).To(Succeed())
 			Expect(ingress.Annotations).NotTo(HaveKey("traefik.ingress.kubernetes.io/router.tls.certresolver"))
+			Expect(ingress.Annotations).NotTo(HaveKey("traefik.ingress.kubernetes.io/router.middlewares"))
 			Expect(ingress.Annotations).To(HaveKeyWithValue("traefik.ingress.kubernetes.io/router.tls", "true"))
 			Expect(ingress.Annotations).To(HaveKeyWithValue("example.com/unrelated", "kept"))
 		})
