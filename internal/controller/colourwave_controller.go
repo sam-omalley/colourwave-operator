@@ -185,11 +185,16 @@ func buildService(cw colourwavev1alpha1.ColourWave) *corev1.Service {
 }
 
 // retiredIngressAnnotations are removed from existing Ingresses on every
-// reconcile. The cluster's TLS comes from a wildcard certificate in Traefik's
-// default TLSStore, and the "myresolver" ACME resolver this annotation named
-// no longer exists, so Traefik logs an error for each router that carries it.
+// reconcile, because each names a Traefik object the cluster does not have:
+//   - router.tls.certresolver: TLS comes from a wildcard certificate in
+//     Traefik's default TLSStore, and there is no ACME resolver to name, so
+//     Traefik logs an error for each router that carries it.
+//   - router.middlewares: the operator attaches no Middleware, and a router
+//     that names a Middleware which does not exist fails, so the route stops
+//     serving.
 var retiredIngressAnnotations = []string{
 	"traefik.ingress.kubernetes.io/router.tls.certresolver",
+	"traefik.ingress.kubernetes.io/router.middlewares",
 }
 
 func buildIngress(cw colourwavev1alpha1.ColourWave, hostname string) *networkingv1.Ingress {
@@ -199,8 +204,7 @@ func buildIngress(cw colourwavev1alpha1.ColourWave, hostname string) *networking
 			Name:      cw.Name,
 			Namespace: cw.Namespace,
 			Annotations: map[string]string{
-				"traefik.ingress.kubernetes.io/router.tls":         "true",
-				"traefik.ingress.kubernetes.io/router.middlewares": "kube-system-cors-policy@kubernetescrd",
+				"traefik.ingress.kubernetes.io/router.tls": "true",
 			},
 		},
 		Spec: networkingv1.IngressSpec{
