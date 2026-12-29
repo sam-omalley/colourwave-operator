@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	networkingv1 "k8s.io/api/networking/v1"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -84,6 +85,31 @@ var _ = Describe("ColourWave Controller", func() {
 			Expect(err).NotTo(HaveOccurred())
 			// TODO(user): Add more specific assertions depending on your controller's reconciliation logic.
 			// Example: If you expect a certain status condition after reconciliation, verify it here.
+		})
+
+		It("should remove retired annotations from an existing Ingress", func() {
+			controllerReconciler := &ColourWaveReconciler{
+				Client: k8sClient,
+				Scheme: k8sClient.Scheme(),
+			}
+			_, err := controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: typeNamespacedName})
+			Expect(err).NotTo(HaveOccurred())
+
+			By("adding the retired annotation and one the operator does not own")
+			ingress := &networkingv1.Ingress{}
+			Expect(k8sClient.Get(ctx, typeNamespacedName, ingress)).To(Succeed())
+			ingress.Annotations["traefik.ingress.kubernetes.io/router.tls.certresolver"] = "myresolver"
+			ingress.Annotations["example.com/unrelated"] = "kept"
+			Expect(k8sClient.Update(ctx, ingress)).To(Succeed())
+
+			By("reconciling again")
+			_, err = controllerReconciler.Reconcile(ctx, reconcile.Request{NamespacedName: typeNamespacedName})
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(k8sClient.Get(ctx, typeNamespacedName, ingress)).To(Succeed())
+			Expect(ingress.Annotations).NotTo(HaveKey("traefik.ingress.kubernetes.io/router.tls.certresolver"))
+			Expect(ingress.Annotations).To(HaveKeyWithValue("traefik.ingress.kubernetes.io/router.tls", "true"))
+			Expect(ingress.Annotations).To(HaveKeyWithValue("example.com/unrelated", "kept"))
 		})
 	})
 })

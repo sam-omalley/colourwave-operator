@@ -102,7 +102,17 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 
 		ingress := buildIngress(colourWave, hostname)
 		_, err := controllerutil.CreateOrUpdate(ctx, r.Client, ingress, func() error {
-			ingress.Spec = buildIngress(colourWave, hostname).Spec
+			desired := buildIngress(colourWave, hostname)
+			ingress.Spec = desired.Spec
+			if ingress.Annotations == nil {
+				ingress.Annotations = map[string]string{}
+			}
+			for k, v := range desired.Annotations {
+				ingress.Annotations[k] = v
+			}
+			for _, k := range retiredIngressAnnotations {
+				delete(ingress.Annotations, k)
+			}
 			return ctrl.SetControllerReference(&colourWave, ingress, r.Scheme)
 		})
 		if err != nil {
@@ -174,6 +184,14 @@ func buildService(cw colourwavev1alpha1.ColourWave) *corev1.Service {
 	}
 }
 
+// retiredIngressAnnotations are removed from existing Ingresses on every
+// reconcile. The cluster's TLS comes from a wildcard certificate in Traefik's
+// default TLSStore, and the "myresolver" ACME resolver this annotation named
+// no longer exists, so Traefik logs an error for each router that carries it.
+var retiredIngressAnnotations = []string{
+	"traefik.ingress.kubernetes.io/router.tls.certresolver",
+}
+
 func buildIngress(cw colourwavev1alpha1.ColourWave, hostname string) *networkingv1.Ingress {
 	pathType := networkingv1.PathTypePrefix
 	return &networkingv1.Ingress{
@@ -181,9 +199,8 @@ func buildIngress(cw colourwavev1alpha1.ColourWave, hostname string) *networking
 			Name:      cw.Name,
 			Namespace: cw.Namespace,
 			Annotations: map[string]string{
-				"traefik.ingress.kubernetes.io/router.tls":              "true",
-				"traefik.ingress.kubernetes.io/router.tls.certresolver": "myresolver",
-				"traefik.ingress.kubernetes.io/router.middlewares":      "kube-system-cors-policy@kubernetescrd",
+				"traefik.ingress.kubernetes.io/router.tls":         "true",
+				"traefik.ingress.kubernetes.io/router.middlewares": "kube-system-cors-policy@kubernetescrd",
 			},
 		},
 		Spec: networkingv1.IngressSpec{
