@@ -52,7 +52,7 @@ func (s *Server) handleColourWaves(w http.ResponseWriter, r *http.Request) {
 
 	views := make([]ColourWaveView, 0, len(list.Items))
 	for _, item := range list.Items {
-		spec, _ := item.Object["spec"].(map[string]interface{})
+		spec, _ := item.Object["spec"].(map[string]any)
 		views = append(views, ColourWaveView{
 			Name:      item.GetName(),
 			Namespace: item.GetNamespace(),
@@ -64,7 +64,9 @@ func (s *Server) handleColourWaves(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(views)
+	if err := json.NewEncoder(w).Encode(views); err != nil {
+		slog.Error("failed to encode colourwaves response", "error", err)
+	}
 }
 
 // PatchRequest is the body the frontend POSTs to change a ColourWave.
@@ -93,8 +95,8 @@ func (s *Server) handlePatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	patch := map[string]interface{}{
-		"spec": map[string]interface{}{
+	patch := map[string]any{
+		"spec": map[string]any{
 			"state":    req.State,
 			"version":  req.Version,
 			"replicas": req.Replicas,
@@ -119,14 +121,14 @@ func ctx(r *http.Request) context.Context {
 	return r.Context()
 }
 
-func stringField(m map[string]interface{}, key string) string {
+func stringField(m map[string]any, key string) string {
 	if v, ok := m[key].(string); ok {
 		return v
 	}
 	return ""
 }
 
-func int64Field(m map[string]interface{}, key string) int64 {
+func int64Field(m map[string]any, key string) int64 {
 	switch v := m[key].(type) {
 	case int64:
 		return v

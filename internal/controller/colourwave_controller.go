@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"maps"
 
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -107,9 +108,7 @@ func (r *ColourWaveReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			if ingress.Annotations == nil {
 				ingress.Annotations = map[string]string{}
 			}
-			for k, v := range desired.Annotations {
-				ingress.Annotations[k] = v
-			}
+			maps.Copy(ingress.Annotations, desired.Annotations)
 			for _, k := range retiredIngressAnnotations {
 				delete(ingress.Annotations, k)
 			}
