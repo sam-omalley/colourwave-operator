@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sort"
 )
@@ -17,7 +18,8 @@ type harborArtifact struct {
 // list of tags for the colourwave/app repository. The frontend uses this to
 // populate the version dropdown.
 func (s *Server) handleTags(w http.ResponseWriter, r *http.Request) {
-	url := fmt.Sprintf("%s/api/v2.0/projects/colourwave/repositories/app/artifacts?with_tag=true&page_size=50", s.harborURL)
+	url := fmt.Sprintf("%s/api/v2.0/projects/colourwave/repositories/app/artifacts?with_tag=true&page_size=50",
+		s.harborURL)
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, url, nil)
 	if err != nil {
@@ -33,7 +35,11 @@ func (s *Server) handleTags(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("harbor request failed: %v", err), http.StatusBadGateway)
 		return
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			slog.Warn("failed to close harbor response body", "error", err)
+		}
+	}()
 
 	var artifacts []harborArtifact
 	if err := json.NewDecoder(resp.Body).Decode(&artifacts); err != nil {
@@ -50,5 +56,7 @@ func (s *Server) handleTags(w http.ResponseWriter, r *http.Request) {
 	sort.Sort(sort.Reverse(sort.StringSlice(tags)))
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(tags)
+	if err := json.NewEncoder(w).Encode(tags); err != nil {
+		slog.Error("failed to encode tags response", "error", err)
+	}
 }
